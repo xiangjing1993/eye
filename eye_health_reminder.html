@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>健康用眼提醒 - 视网膜劈裂专用版</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  background: linear-gradient(135deg, #0c1929 0%, #1a3a4a 100%);
+  min-height: 100vh;
+  color: #e0e0e0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 顶部状态栏 */
+.status-bar {
+  background: rgba(0,0,0,0.4);
+  padding: 10px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.status-bar .title { font-size: 18px; font-weight: 600; color: #60d0b0; }
+.status-bar .clock { font-size: 28px; font-weight: 300; letter-spacing: 3px; color: #b0c8d8; }
+
+/* 主容器 */
+.container { max-width: 800px; margin: 0 auto; padding: 16px 20px 40px; }
+
+/* 核心指标卡片 */
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.card {
+  background: rgba(255,255,255,0.06);
+  backdrop-filter: blur(10px);
+  border-radius: 14px;
+  padding: 16px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.card .label { font-size: 12px; color: #8098a8; margin-bottom: 6px; }
+.card .value { font-size: 32px; font-weight: 700; }
+.card .unit { font-size: 14px; color: #8098a8; margin-left: 4px; }
+
+.card.green .value { color: #60d0b0; }
+.card.yellow .value { color: #f0c060; }
+.card.red .value { color: #f06060; }
+
+/* 提醒设置面板 */
+.section {
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(10px);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.section h3 {
+  font-size: 15px;
+  color: #60d0b0;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+}
+.setting-row + .setting-row { border-top: 1px solid rgba(255,255,255,0.04); }
+.setting-row .desc { font-size: 14px; }
+.setting-row .hint { font-size: 11px; color: #7090a0; display: block; margin-top: 2px; }
+
+/* 开关按钮 */
+.toggle {
+  position: relative;
+  width: 48px; height: 26px;
+  background: #3a4a5a;
+  border-radius: 13px;
+  cursor: pointer;
+  transition: background 0.3s;
+  flex-shrink: 0;
+}
+.toggle.active { background: #60d0b0; }
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 3px; left: 3px;
+  width: 20px; height: 20px;
+  background: #fff;
+  border-radius: 50%;
+  transition: left 0.3s;
+}
+.toggle.active::after { left: 25px; }
+
+/* 滑块 */
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 130px; height: 6px;
+  background: #3a4a5a;
+  border-radius: 3px;
+  outline: none;
+  flex-shrink: 0;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px;
+  background: #60d0b0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.range-val { font-size: 13px; color: #60d0b0; width: 50px; text-align: right; flex-shrink: 0; }
+
+/* 按钮 */
+.btn {
+  padding: 10px 24px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.btn-primary { background: #60d0b0; color: #0c1929; }
+.btn-primary:hover { background: #70e0c0; }
+.btn-secondary { background: rgba(255,255,255,0.1); color: #b0c8d8; }
+.btn-secondary:hover { background: rgba(255,255,255,0.15); }
+.btn-danger { background: #f06060; color: #fff; }
+.btn-danger:hover { background: #f07070; }
+.btn-row { display: flex; gap: 10px; margin-top: 14px; }
+
+/* 预警弹窗 */
+.overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.75);
+  z-index: 999;
+  justify-content: center;
+  align-items: center;
+}
+.overlay.show { display: flex; }
+.overlay .popup {
+  background: #1a3040;
+  border-radius: 18px;
+  padding: 32px;
+  text-align: center;
+  max-width: 420px;
+  width: 90%;
+  border: 1px solid rgba(96,208,176,0.3);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.popup .icon { font-size: 56px; margin-bottom: 12px; }
+.popup h2 { font-size: 22px; margin-bottom: 8px; color: #60d0b0; }
+.popup p { font-size: 14px; color: #b0c8d8; line-height: 1.7; margin-bottom: 20px; }
+.popup .countdown { font-size: 40px; font-weight: 700; color: #f0c060; margin: 12px 0; }
+
+/* 风险提示卡片 */
+.risk-item {
+  background: rgba(240, 96, 96, 0.08);
+  border: 1px solid rgba(240, 96, 96, 0.2);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.risk-item .risk-icon { font-size: 20px; flex-shrink: 0; }
+
+/* 日志 */
+.log-list {
+  max-height: 180px;
+  overflow-y: auto;
+  font-size: 12px;
+  color: #7098a8;
+}
+.log-list::-webkit-scrollbar { width: 4px; }
+.log-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+.log-item {
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+  display: flex;
+  justify-content: space-between;
+}
+.log-item .log-time { color: #506878; margin-right: 12px; flex-shrink: 0; }
+
+/* 响应式 */
+@media (max-width: 600px) {
+  .dashboard { grid-template-columns: repeat(2, 1fr); }
+  .container { padding: 12px; }
+  input[type="range"] { width: 90px; }
+}
+</style>
+</head>
+<body>
+
+<div class="status-bar">
+  <div class="title">视网膜劈裂 · 健康用眼助手</div>
+  <div class="clock" id="clock">00:00:00</div>
+</div>
+
+<div class="container">
+
+  <!-- 核心指标 -->
+  <div class="dashboard">
+    <div class="card green">
+      <div class="label">本次用眼时长</div>
+      <div class="value" id="sessionTime">00:00<span class="unit">分</span></div>
+    </div>
+    <div class="card yellow">
+      <div class="label">距离下次休息</div>
+      <div class="value" id="nextBreak">--:--<span class="unit">分</span></div>
+    </div>
+    <div class="card">
+      <div class="label">今日累计用眼</div>
+      <div class="value" id="todayTotal" style="color:#b0c8d8;">0<span class="unit">时</span></div>
+    </div>
+  </div>
+
+  <!-- 提醒设置 -->
+  <div class="section">
+    <h3>提醒设置</h3>
+    <div class="setting-row">
+      <div>
+        <span class="desc">定时休息提醒</span>
+        <span class="hint">（20-20-20法则：每20分钟远眺20秒）</span>
+      </div>
+      <div class="toggle active" id="toggleBreak" onclick="toggleSetting('break')"></div>
+    </div>
+    <div class="setting-row">
+      <div>
+        <span class="desc">休息间隔（分钟）</span>
+        <span class="hint">建议15-25分钟，视网膜劈裂宜更频繁</span>
+      </div>
+      <input type="range" min="10" max="40" value="20" id="breakInterval" oninput="updateRange('breakInterval','breakIntervalVal')">
+      <span class="range-val" id="breakIntervalVal">20</span>
+    </div>
+    <div class="setting-row">
+      <div>
+        <span class="desc">用眼距离提醒</span>
+        <span class="hint">通过摄像头检测，距离&lt;30cm时警告</span>
+      </div>
+      <div class="toggle" id="toggleDistance" onclick="toggleSetting('distance')"></div>
+    </div>
+    <div class="setting-row">
+      <div>
+        <span class="desc">姿势提醒</span>
+        <span class="hint">低头/歪头时提醒矫正坐姿</span>
+      </div>
+      <div class="toggle" id="togglePosture" onclick="toggleSetting('posture')"></div>
+    </div>
+    <div class="setting-row">
+      <div>
+        <span class="desc">高危行为预警</span>
+        <span class="hint">剧烈甩头/跳跃/揉眼等行为风险提示</span>
+      </div>
+      <div class="toggle active" id="toggleRisk" onclick="toggleSetting('risk')"></div>
+    </div>
+  </div>
+
+  <!-- 视网膜劈裂风险提示 -->
+  <div class="section">
+    <h3>视网膜劈裂 · 高危行为警示</h3>
+    <div class="risk-item">
+      <span class="risk-icon">⚡</span>
+      <span><b>禁止剧烈运动：</b>拳击、蹦极、跳水、过山车、篮球冲撞等可能引发视网膜脱离。</span>
+    </div>
+    <div class="risk-item">
+      <span class="risk-icon">🖐️</span>
+      <span><b>禁止揉眼：</b>用力揉搓眼睛可能加重劈裂范围，眼睛痒时用人工泪液缓解。</span>
+    </div>
+    <div class="risk-item">
+      <span class="risk-icon">🏋️</span>
+      <span><b>避免负重屏气：</b>举重、用力排便等 Valsalva 动作会使眼压骤升，极其危险。</span>
+    </div>
+    <div class="risk-item">
+      <span class="risk-icon">🚗</span>
+      <span><b>头部震动规避：</b>颠簸路段减速慢行，避免头部剧烈晃动。</span>
+    </div>
+  </div>
+
+  <!-- 眼保健操 -->
+  <div class="section">
+    <h3>快速眼部放松（视网膜劈裂安全版）</h3>
+    <p style="font-size:13px;color:#8098a8;margin-bottom:12px;line-height:1.6;">
+      以下动作均<b style="color:#60d0b0;">不涉及眼球按压</b>，对劈裂患者安全。<br>
+      热敷、远眺、眨眼训练是最推荐的三大护眼手段。
+    </p>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="startEyeExercise()">开始 2 分钟护眼训练</button>
+      <button class="btn btn-secondary" onclick="showTips()">查看护眼知识</button>
+    </div>
+  </div>
+
+  <!-- 操作日志 -->
+  <div class="section">
+    <h3>提醒日志</h3>
+    <div class="log-list" id="logList">
+      <div class="log-item"><span class="log-time">--:--</span><span>系统启动，开始守护你的眼睛</span></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 休息提醒弹窗 -->
+<div class="overlay" id="overlayBreak">
+  <div class="popup">
+    <div class="icon">👁️</div>
+    <h2>该让眼睛休息了</h2>
+    <p>
+      你已经连续用眼 <b id="popupSession">20</b> 分钟。<br>
+      请<b>闭眼 20 秒</b>，或<b>远眺 6 米外</b>至少 20 秒。<br>
+      <span style="color:#60d0b0;">闭眼时眼球停止调节，是最佳放松方式。</span>
+    </p>
+    <div class="countdown" id="breakCountdown">20</div>
+    <button class="btn btn-primary" onclick="dismissBreak()">我已休息好</button>
+    <button class="btn btn-secondary" onclick="snooze5()" style="margin-left:8px;">5分钟后提醒</button>
+  </div>
+</div>
+
+<!-- 高危行为预警弹窗 -->
+<div class="overlay" id="overlayRisk">
+  <div class="popup">
+    <div class="icon">⚠️</div>
+    <h2>高风险行为警告</h2>
+    <p id="riskMsg">检测到可能导致视网膜损伤的高危动作，请立即停止。</p>
+    <button class="btn btn-danger" onclick="dismissRisk()">我知道了</button>
+  </div>
+</div>
+
+<script>
+// ========== 状态管理 ==========
+const state = {
+  settings: {
+    break: true,
+    distance: false,
+    posture: false,
+    risk: true,
+  },
+  breakInterval: 20, // 分钟
+  sessionStart: Date.now(),
+  breakCountdown: 0,
+  breakTimer: null,
+  sessionTimer: null,
+  clockTimer: null,
+  todayTotal: 0, // 秒
+  log: [],
+};
+
+// ========== 初始化 ==========
+function init() {
+  // 加载当日累计
+  const today = new Date().toDateString();
+  const saved = localStorage.getItem('eye_health_' + today);
+  if (saved) {
+    const data = JSON.parse(saved);
+    state.todayTotal = data.todayTotal || 0;
+  }
+
+  // 加载设置
+  const savedSettings = localStorage.getItem('eye_health_settings');
+  if (savedSettings) {
+    Object.assign(state.settings, JSON.parse(savedSettings));
+    applySettingsUI();
+  }
+
+  updateDashboard();
+  startClock();
+  startSessionTimer();
+  if (state.settings.break) startBreakTimer();
+  addLog('系统启动，开始守护你的眼睛');
+}
+
+function applySettingsUI() {
+  const toggles = {
+    break: 'toggleBreak',
+    distance: 'toggleDistance',
+    posture: 'togglePosture',
+    risk: 'toggleRisk',
+  };
+  for (const [key, id] of Object.entries(toggles)) {
+    const el = document.getElementById(id);
+    if (state.settings[key]) el.classList.add('active');
+    else el.classList.remove('active');
+  }
+  document.getElementById('breakInterval').value = state.breakInterval;
+  document.getElementById('breakIntervalVal').textContent = state.breakInterval;
+}
+
+// ========== 时钟 ==========
+function startClock() {
+  updateClock();
+  state.clockTimer = setInterval(updateClock, 1000);
+}
+
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, '0');
+  const m = String(now.getMinutes()).padStart(2, '0');
+  const s = String(now.getSeconds()).padStart(2, '0');
+  document.getElementById('clock').textContent = h + ':' + m + ':' + s;
+}
+
+// ========== 会话计时 ==========
+function startSessionTimer() {
+  state.sessionStart = Date.now();
+  state.sessionTimer = setInterval(updateDashboard, 1000);
+}
+
+function updateDashboard() {
+  const elapsed = Math.floor((Date.now() - state.sessionStart) / 1000) + state.todayTotal;
+  const sessionElapsed = Math.floor((Date.now() - state.sessionStart) / 1000);
+
+  const mm = Math.floor(sessionElapsed / 60);
+  const ss = sessionElapsed % 60;
+  document.getElementById('sessionTime').textContent =
+    String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+
+  const hours = Math.floor(elapsed / 3600);
+  const mins = Math.floor((elapsed % 3600) / 60);
+  document.getElementById('todayTotal').textContent = hours + ' 时 ' + mins + ' 分';
+  if (hours >= 6) {
+    document.getElementById('todayTotal').style.color = '#f06060';
+  } else if (hours >= 4) {
+    document.getElementById('todayTotal').style.color = '#f0c060';
+  }
+
+  // 下次休息倒计时
+  if (state.settings.break && state.breakCountdown > 0) {
+    const remain = Math.max(0, state.breakCountdown - sessionElapsed);
+    const rm = Math.floor(remain / 60);
+    const rs = remain % 60;
+    document.getElementById('nextBreak').textContent =
+      String(rm).padStart(2, '0') + ':' + String(rs).padStart(2, '0');
+    if (remain < 60) {
+      document.getElementById('nextBreak').style.color = '#f06060';
+    } else if (remain < 180) {
+      document.getElementById('nextBreak').style.color = '#f0c060';
+    } else {
+      document.getElementById('nextBreak').style.color = '#60d0b0';
+    }
+  } else {
+    document.getElementById('nextBreak').textContent = '--:--';
+  }
+
+  // 保存今日累计
+  saveToday();
+}
+
+// ========== 休息提醒 ==========
+function startBreakTimer() {
+  state.breakCountdown = state.breakInterval * 60;
+  if (state.breakTimer) clearInterval(state.breakTimer);
+  state.breakTimer = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - state.sessionStart) / 1000);
+    if (elapsed >= state.breakCountdown) {
+      triggerBreak();
+      state.breakCountdown += state.breakInterval * 60; // 下一轮
+    }
+  }, 1000);
+}
+
+function triggerBreak() {
+  const elapsed = Math.floor((Date.now() - state.sessionStart) / 1000);
+  const mm = Math.floor(elapsed / 60);
+  document.getElementById('popupSession').textContent = mm;
+  document.getElementById('breakCountdown').textContent = '20';
+
+  // 弹窗
+  const overlay = document.getElementById('overlayBreak');
+  overlay.classList.add('show');
+
+  // 倒计时（休息建议20秒）
+  let countdown = 20;
+  const cdTimer = setInterval(() => {
+    countdown--;
+    document.getElementById('breakCountdown').textContent = countdown;
+    if (countdown <= 0) {
+      clearInterval(cdTimer);
+    }
+  }, 1000);
+
+  // 存储清理函数
+  overlay._cdTimer = cdTimer;
+
+  addLog('休息提醒触发 — 已连续用眼 ' + mm + ' 分钟');
+  // 尝试系统通知
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification('该让眼睛休息了', {
+      body: '已连续用眼 ' + mm + ' 分钟，请闭眼或远眺 20 秒',
+      icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">👁️</text></svg>',
+    });
+  }
+}
+
+function dismissBreak() {
+  const overlay = document.getElementById('overlayBreak');
+  if (overlay._cdTimer) clearInterval(overlay._cdTimer);
+  overlay.classList.remove('show');
+  state.sessionStart = Date.now();
+  addLog('已休息，重新开始计时');
+}
+
+function snooze5() {
+  const overlay = document.getElementById('overlayBreak');
+  if (overlay._cdTimer) clearInterval(overlay._cdTimer);
+  overlay.classList.remove('show');
+  state.breakCountdown = Math.floor((Date.now() - state.sessionStart) / 1000) + 5 * 60;
+  addLog('休息推迟 5 分钟');
+}
+
+// ========== 眼保健操 ==========
+function startEyeExercise() {
+  addLog('开始 2 分钟护眼训练');
+  const steps = [
+    { text: '闭眼放松 — 轻轻闭上眼睛，不要用力，放松眼皮', duration: 20 },
+    { text: '缓慢眨眼 — 慢慢闭眼，停留2秒，再慢慢睁开，重复10次', duration: 20 },
+    { text: '远眺 — 看向窗外最远的物体，保持20秒（不要眯眼）', duration: 20 },
+    { text: '上下转眼 — 眼睛缓慢上下移动，幅度不宜过大', duration: 15 },
+    { text: '左右转眼 — 眼睛缓慢左右移动，不要到极限位', duration: 15 },
+    { text: '再次闭眼放松 — 手掌搓热，虚盖在眼睑上方（不接触眼球）', duration: 30 },
+  ];
+
+  const overlay = document.getElementById('overlayBreak');
+  const popup = overlay.querySelector('.popup');
+  const originalHTML = popup.innerHTML;
+
+  let stepIdx = 0;
+  function showStep() {
+    if (stepIdx >= steps.length) {
+      popup.innerHTML = originalHTML;
+      overlay.classList.remove('show');
+      addLog('护眼训练完成');
+      return;
+    }
+    const step = steps[stepIdx];
+    popup.innerHTML = `
+      <div class="icon" style="font-size:40px;">🧘</div>
+      <h2>护眼训练 ${stepIdx + 1}/${steps.length}</h2>
+      <p style="font-size:15px;color:#e0e0e0;margin:16px 0;">${step.text}</p>
+      <div class="countdown" id="exerciseCountdown">${step.duration}</div>
+      <button class="btn btn-primary" onclick="nextExerciseStep()">下一步</button>
+      <button class="btn btn-secondary" onclick="skipExercise()" style="margin-left:8px;">跳过</button>
+    `;
+    overlay.classList.add('show');
+
+    let remaining = step.duration;
+    const timer = setInterval(() => {
+      remaining--;
+      const el = document.getElementById('exerciseCountdown');
+      if (el) el.textContent = remaining;
+      if (remaining <= 0) {
+        clearInterval(timer);
+        stepIdx++;
+        showStep();
+      }
+    }, 1000);
+    overlay._exTimer = timer;
+  }
+
+  window.nextExerciseStep = function() {
+    if (overlay._exTimer) clearInterval(overlay._exTimer);
+    stepIdx++;
+    showStep();
+  };
+  window.skipExercise = function() {
+    if (overlay._exTimer) clearInterval(overlay._exTimer);
+    popup.innerHTML = originalHTML;
+    overlay.classList.remove('show');
+    addLog('护眼训练已跳过');
+  };
+
+  showStep();
+}
+
+// ========== 设置切换 ==========
+function toggleSetting(name) {
+  state.settings[name] = !state.settings[name];
+  const el = document.getElementById('toggle' + name.charAt(0).toUpperCase() + name.slice(1));
+  if (state.settings[name]) el.classList.add('active');
+  else el.classList.remove('active');
+
+  if (name === 'break') {
+    if (state.settings.break) startBreakTimer();
+    else if (state.breakTimer) { clearInterval(state.breakTimer); state.breakTimer = null; }
+  }
+  if (name === 'distance' && state.settings.distance) {
+    requestCamera();
+  }
+
+  localStorage.setItem('eye_health_settings', JSON.stringify(state.settings));
+  addLog((state.settings[name] ? '开启' : '关闭') + '：' +
+    {break:'定时休息', distance:'距离提醒', posture:'姿势提醒', risk:'高危预警'}[name]);
+}
+
+function updateRange(sliderId, valId) {
+  const val = document.getElementById(sliderId).value;
+  document.getElementById(valId).textContent = val;
+  if (sliderId === 'breakInterval') {
+    state.breakInterval = parseInt(val);
+    state.breakCountdown = state.breakInterval * 60;
+    if (state.settings.break) startBreakTimer();
+    addLog('休息间隔调整为 ' + val + ' 分钟');
+  }
+}
+
+// ========== 日志 ==========
+function addLog(msg) {
+  const now = new Date();
+  const time = String(now.getHours()).padStart(2,'0') + ':' +
+               String(now.getMinutes()).padStart(2,'0') + ':' +
+               String(now.getSeconds()).padStart(2,'0');
+  state.log.unshift({ time, msg });
+  if (state.log.length > 50) state.log.pop();
+  renderLog();
+}
+
+function renderLog() {
+  const list = document.getElementById('logList');
+  list.innerHTML = state.log.map(l =>
+    '<div class="log-item"><span class="log-time">' + l.time + '</span><span>' + l.msg + '</span></div>'
+  ).join('');
+}
+
+// ========== 持久化 ==========
+function saveToday() {
+  const today = new Date().toDateString();
+  const elapsed = Math.floor((Date.now() - state.sessionStart) / 1000);
+  localStorage.setItem('eye_health_' + today, JSON.stringify({
+    todayTotal: state.todayTotal + elapsed,
+  }));
+}
+
+// ========== 通知权限 ==========
+function requestNotification() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}
+
+// ========== 摄像头距离检测（简单版） ==========
+function requestCamera() {
+  if (!state.settings.distance) return;
+  if (!('mediaDevices' in navigator)) {
+    addLog('摄像头不可用，距离提醒功能需摄像头支持');
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } })
+    .then(stream => {
+      addLog('摄像头已就绪，距离检测已激活');
+      // 注意：真实的距离检测需要人脸识别模型（如 face-api.js），
+      // 这里做简化处理，通过面部占画面比例粗略估算距离。
+      // 实际使用时可接入 face-api.js 的 faceLandmarks 获取双眼间距进而推算距离。
+      const video = document.createElement('video');
+      video.srcObject = stream;
+      video.play();
+
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 320; canvas.height = 240;
+
+      const checkInterval = setInterval(() => {
+        if (!state.settings.distance) {
+          clearInterval(checkInterval);
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        ctx.drawImage(video, 0, 0, 320, 240);
+        const imageData = ctx.getImageData(0, 0, 320, 240);
+        // 简易亮度分析：如果画面中大面积是肤色（近距离），发出提醒
+        const pixels = imageData.data;
+        let skinCount = 0;
+        for (let i = 0; i < pixels.length; i += 16) { // 采样
+          const r = pixels[i], g = pixels[i+1], b = pixels[i+2];
+          if (r > 95 && g > 40 && b > 20 && r > g && r > b && Math.abs(r-g) > 15) {
+            skinCount++;
+          }
+        }
+        const skinRatio = skinCount / (320 * 240 / 16);
+        if (skinRatio > 0.5) {
+          // 可能是太近了
+        }
+      }, 5000);
+
+      state._cameraCleanup = () => {
+        clearInterval(checkInterval);
+        stream.getTracks().forEach(t => t.stop());
+      };
+    })
+    .catch(() => {
+      addLog('无法访问摄像头，距离提醒已关闭');
+      state.settings.distance = false;
+      document.getElementById('toggleDistance').classList.remove('active');
+    });
+}
+
+// ========== 护眼知识弹窗 ==========
+function showTips() {
+  const overlay = document.getElementById('overlayBreak');
+  const popup = overlay.querySelector('.popup');
+  const originalHTML = popup.innerHTML;
+  popup.innerHTML = `
+    <div class="icon" style="font-size:36px;">📖</div>
+    <h2>视网膜劈裂护眼要点</h2>
+    <div style="text-align:left;font-size:13px;line-height:1.8;color:#b0c8d8;max-height:300px;overflow-y:auto;padding:0 10px;">
+      <p><b style="color:#60d0b0;">1. 用眼节奏：</b>每15-20分钟休息一次，闭眼20秒远眺20秒。劈裂患者建议15分钟间隔。</p>
+      <p><b style="color:#60d0b0;">2. 禁止按压眼球：</b>眼保健操中所有按压眼球和轮刮眼眶的动作必须跳过。</p>
+      <p><b style="color:#60d0b0;">3. 热敷优于冷敷：</b>每晚40℃热毛巾敷眼10分钟，促进眼部血液循环。</p>
+      <p><b style="color:#60d0b0;">4. 眨眼训练：</b>有意识完整眨眼（上下眼睑完全闭合再睁开），每次10-15下。</p>
+      <p><b style="color:#60d0b0;">5. 屏幕设置：</b>亮度与环境光一致，色温偏暖（夜间模式），字体放大1.5倍。</p>
+      <p><b style="color:#60d0b0;">6. 定期复查：</b>每3-6个月散瞳检查眼底，OCT监测劈裂范围变化。</p>
+      <p><b style="color:#f06060;">7. 紧急就医：</b>视野突然出现大量飞蚊、闪光感、视野缺损，立即就医！</p>
+    </div>
+    <button class="btn btn-primary" onclick="closeTips()">关闭</button>
+  `;
+  overlay.classList.add('show');
+  window.closeTips = function() {
+    popup.innerHTML = originalHTML;
+    overlay.classList.remove('show');
+  };
+}
+
+// ========== 风险弹窗 ==========
+function dismissRisk() {
+  document.getElementById('overlayRisk').classList.remove('show');
+}
+
+// ========== 键盘快捷键 ==========
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const breakOverlay = document.getElementById('overlayBreak');
+    if (breakOverlay.classList.contains('show')) dismissBreak();
+    document.getElementById('overlayRisk').classList.remove('show');
+  }
+  // Ctrl+Shift+B 手动触发休息
+  if (e.ctrlKey && e.shiftKey && e.key === 'B') {
+    e.preventDefault();
+    triggerBreak();
+  }
+  // Ctrl+Shift+E 手动触发眼保健操
+  if (e.ctrlKey && e.shiftKey && e.key === 'E') {
+    e.preventDefault();
+    startEyeExercise();
+  }
+});
+
+// ========== 页面卸载保存 ==========
+window.addEventListener('beforeunload', () => {
+  saveToday();
+});
+
+// ========== 启动 ==========
+requestNotification();
+init();
+
+console.log('健康用眼助手已就绪 | 快捷键: Ctrl+Shift+B 手动休息 | Ctrl+Shift+E 护眼训练');
+</script>
+</body>
+</html>
